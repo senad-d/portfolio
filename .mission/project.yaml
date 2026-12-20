@@ -3,8 +3,9 @@ version: 1
 purpose: 'A single-page portfolio for prospective clients and employers, with machine-readable project summaries and CV downloads.'
 stack:
   - Node.js ^22.22.3 || ^24.16.0 || >=26.3.0
+  - Node.js >=22.23.4
   - npm >=10
-  - Astro 7.2.8
+  - Astro 7.4.7
   - TypeScript 5.9.3
   - Tailwind CSS 3.4.19
   - pdfmake 0.3.11
