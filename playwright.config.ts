@@ -24,7 +24,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173',
+    // Keep preview in the foreground so Playwright can manage it in agent sessions.
+    command:
+      'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --ignore-lock',
     url: 'http://127.0.0.1:4173/portfolio/',
     reuseExistingServer: !isCi,
     timeout: 120_000,
