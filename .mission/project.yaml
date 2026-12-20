@@ -1,0 +1,88 @@
+# Keep this model current when the stack, a command, a port, or an area changes.
+version: 1
+purpose: 'A single-page portfolio for prospective clients and employers, with machine-readable project summaries and CV downloads.'
+stack:
+  - Node.js >=22.12.0
+  - npm >=10
+  - Astro 7.2.8
+  - TypeScript 5.9.3
+  - Tailwind CSS 3.4.19
+  - pdfmake 0.3.11
+  - Playwright 1.60.0
+  - ESLint 9.39.4
+commands:
+  install: npm ci
+  start: npm run dev -- --port 0
+  test_one: npm run test:e2e -- tests/e2e/cv-download.spec.ts
+  lint: npm run lint
+  build: npm run build
+# No fixed port: the start command requests a free port and Astro prints the address.
+ports: {}
+areas:
+  - id: website
+    paths: [src/pages/index.astro, src/layouts/, src/components/SectionTitle.astro, src/styles/, public/]
+    agent: frontend
+    terms: [section, hero, terminal, navigation, project, filter, contact, starfield]
+  - id: portfolio-content
+    paths: [src/content.config.ts, src/content/, src/data/, _templates/, scripts/new-project.sh]
+    agent: writer
+    terms: [profile, project, lane, experience, skills, certifications, impact]
+  - id: generated-routes
+    paths:
+      - src/lib/
+      - src/pages/agent-index.json.ts
+      - src/pages/llms.txt.ts
+      - src/pages/llms-full.txt.ts
+      - src/pages/projects/
+      - src/pages/cv/
+      - src/assets/
+      - src/components/AgentTools.astro
+    agent: frontend
+    terms: [agent, agent-index, llms, project, profile, cv, variant, pdf]
+  - id: browser-tests
+    paths: [tests/e2e/, playwright.config.ts]
+    agent: frontend
+    terms: [smoke, terminal, refinements, header-dot, star-black-hole, cv-download]
+  - id: delivery
+    paths:
+      - .github/workflows/
+      - .github/dependabot.yml
+      - .githooks/pre-commit
+      - astro.config.mjs
+      - eslint.config.mjs
+      - tests/portfolio-naming.test.mjs
+      - package.json
+      - package-lock.json
+      - postcss.config.cjs
+      - tailwind.config.mjs
+      - tsconfig.json
+      - scripts/dev.sh
+      - scripts/qa.sh
+      - scripts/lighthouse.sh
+    agent: devops
+    terms: [pages, deploy, ci, dev, qa, lighthouse, dependabot, pre-commit, portfolio, naming, lint]
+  - id: documentation
+    paths:
+      - docs/
+      - AGENTS.md
+      - README.md
+      - CONTRIBUTING.md
+      - CHANGELOG.md
+      - SECURITY.md
+      - CODE_OF_CONDUCT.md
+      - LICENSE
+      - UI_JIRA_TASKS.md
+      - .mission/project.yaml
+      - .github/pull_request_template.md
+      - .github/ISSUE_TEMPLATE/
+    agent: writer
+    terms: [portfolio, ux, content, maintenance, quality, task, bug]
+checks:
+  # For non-code files in these paths, lint checks names, not contents.
+  - { name: lint, command: npm run lint, covers: [src/, tests/, docs/, public/, _templates/, '*.mjs', '*.cjs', playwright.config.ts] }
+  - { name: portfolio-naming, command: node --test tests/portfolio-naming.test.mjs, covers: [eslint.config.mjs, tests/portfolio-naming.test.mjs] }
+  - { name: typecheck, command: npm run typecheck, covers: [src/, tests/, tsconfig.json, playwright.config.ts] }
+  - { name: static-build, command: npm run build, covers: [src/, public/, astro.config.mjs] }
+  - name: cv-downloads
+    command: npm run test:e2e -- tests/e2e/cv-download.spec.ts
+    covers: [src/pages/index.astro, src/pages/cv/, src/lib/cv.ts, src/lib/cv-variants.ts, src/data/profile.ts, src/content/projects/, tests/e2e/cv-download.spec.ts]

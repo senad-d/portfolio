@@ -26,7 +26,7 @@ test('loads homepage and primary sections', async ({ page }) => {
   await expect(
     page.getByRole('heading', {
       level: 1,
-      name: /Your app needs somewhere solid to run\.\s*That's my job\./i,
+      name: /^Reliable systems that help your business move forward$/,
     }),
   ).toBeVisible();
 
