@@ -1,0 +1,4 @@
+#!/bin/sh
+
+exec </dev/null
+npm run lint && exec node --test tests/portfolio-naming.test.mjs
