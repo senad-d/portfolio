@@ -6,7 +6,7 @@ Core UX requirement: **sticky header is always visible** and navigation jumps to
 
 ## Requirements
 
-- Node.js `>=22.12.0`
+- Node.js `>=22.23.4`
 - npm `>=10`
 
 ## Local setup and development
