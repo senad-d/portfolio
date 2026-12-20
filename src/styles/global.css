@@ -1,6 +1,11 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+
+@layer utilities {
+  @tailwind utilities source('..');
+}
 
 :root {
   color-scheme: dark;
@@ -268,6 +273,7 @@ a {
   background: rgba(18, 26, 43, 0.9);
   color: var(--text-100);
   padding: 0;
+  cursor: pointer;
   transition:
     border-color var(--motion-duration-nav) var(--motion-ease-standard),
     background-color var(--motion-duration-nav) var(--motion-ease-standard),
@@ -1200,6 +1206,7 @@ a {
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-200);
+  cursor: pointer;
 }
 
 .project-filter-clear:hover {
