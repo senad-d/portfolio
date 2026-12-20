@@ -1,6 +1,4 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss/index.css' source('..');
 
 :root {
   color-scheme: dark;
@@ -263,6 +261,7 @@ a {
   min-width: 44px;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
   border: 1px solid rgba(37, 50, 74, 0.95);
   border-radius: var(--radius-md);
   background: rgba(18, 26, 43, 0.9);
@@ -1192,6 +1191,7 @@ a {
 }
 
 .project-filter-clear {
+  cursor: pointer;
   min-height: 44px;
   border: 1px solid rgba(37, 50, 74, 0.9);
   border-radius: var(--radius-sm);
@@ -1909,6 +1909,11 @@ a {
 }
 
 @media (min-width: 768px) {
+  .hero-title {
+    font-size: 3rem;
+    line-height: 1;
+  }
+
   .hero-outcomes {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
