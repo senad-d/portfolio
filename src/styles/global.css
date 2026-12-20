@@ -268,12 +268,12 @@ a {
   min-width: 44px;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
   border: 1px solid rgba(37, 50, 74, 0.95);
   border-radius: var(--radius-md);
   background: rgba(18, 26, 43, 0.9);
   color: var(--text-100);
   padding: 0;
-  cursor: pointer;
   transition:
     border-color var(--motion-duration-nav) var(--motion-ease-standard),
     background-color var(--motion-duration-nav) var(--motion-ease-standard),
@@ -1198,6 +1198,7 @@ a {
 }
 
 .project-filter-clear {
+  cursor: pointer;
   min-height: 44px;
   border: 1px solid rgba(37, 50, 74, 0.9);
   border-radius: var(--radius-sm);
@@ -1206,7 +1207,6 @@ a {
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-200);
-  cursor: pointer;
 }
 
 .project-filter-clear:hover {
@@ -1545,16 +1545,10 @@ a {
 /* Hero title: terminal-style mono headline */
 .hero-title {
   font-family: var(--font-mono);
+  font-size: clamp(1.7rem, 1.05rem + 3.1vw, 2.75rem);
+  line-height: 1.22;
+  letter-spacing: -0.03em;
   color: var(--text-100);
-}
-
-/* Keep the fluid hero typography below Tailwind's md breakpoint. */
-@media (width < 48rem) {
-  .hero-title {
-    font-size: clamp(1.7rem, 1.05rem + 3.1vw, 2.75rem);
-    line-height: 1.22;
-    letter-spacing: -0.03em;
-  }
 }
 
 .hero-title-line {
@@ -1922,6 +1916,11 @@ a {
 }
 
 @media (min-width: 768px) {
+  .hero-title {
+    font-size: 3rem;
+    line-height: 1;
+  }
+
   .hero-outcomes {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

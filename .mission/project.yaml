@@ -7,6 +7,7 @@ stack:
   - Astro 7.4.7
   - TypeScript 5.9.3
   - Tailwind CSS 4.3.5
+  - Tailwind CSS 4.3.3
   - pdfmake 0.3.11
   - Playwright 1.60.0
   - ESLint 9.39.4
