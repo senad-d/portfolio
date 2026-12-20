@@ -1191,6 +1191,7 @@ a {
 }
 
 .project-filter-clear {
+  cursor: pointer;
   min-height: 44px;
   border: 1px solid rgba(37, 50, 74, 0.9);
   border-radius: var(--radius-sm);
