@@ -26,6 +26,8 @@ areas:
         src/pages/index.astro,
         src/layouts/,
         src/components/SectionTitle.astro,
+        src/components/project-command-prompt.ts,
+        tests/project-command-prompt.test.mjs,
         src/styles/,
         public/,
       ]
@@ -38,6 +40,9 @@ areas:
         navigation,
         project,
         filter,
+        command-prompt,
+        light-trail,
+        signal-relay,
         contact,
         starfield,
         admin,
@@ -89,6 +94,9 @@ areas:
         admin-cms,
         jetbrains-mono,
         project-links,
+        command-prompt,
+        light-trail,
+        signal-relay,
       ]
   - id: delivery
     paths:
@@ -165,6 +173,15 @@ checks:
       covers: [eslint.config.mjs, tests/portfolio-naming.test.mjs],
     }
   - {
+      name: project-command-prompt,
+      command: node --test tests/project-command-prompt.test.mjs,
+      covers:
+        [
+          src/components/project-command-prompt.ts,
+          tests/project-command-prompt.test.mjs,
+        ],
+    }
+  - {
       name: typecheck,
       command: npm run typecheck,
       covers: [src/, tests/, tsconfig.json, playwright.config.ts],
@@ -181,6 +198,15 @@ checks:
         public/admin/index.html,
         public/admin/config.yml,
         tests/e2e/admin-cms.spec.ts,
+      ]
+  - name: project-command-prompt-browser
+    command: npm run test:e2e -- tests/e2e/project-command-prompt.spec.ts
+    covers:
+      [
+        src/pages/index.astro,
+        src/styles/global.css,
+        src/components/project-command-prompt.ts,
+        tests/e2e/project-command-prompt.spec.ts,
       ]
   - name: cv-downloads
     command: npm run test:e2e -- tests/e2e/cv-download.spec.ts
