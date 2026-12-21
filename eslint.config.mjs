@@ -29,23 +29,39 @@ const genericPaths = [
 ];
 
 const callableExpression = '/^(?:ArrowFunctionExpression|FunctionExpression|ClassExpression)$/';
-const typeScriptWrapper = ':matches(TSAsExpression, TSSatisfiesExpression)';
-const callableAt = (field) => {
-  // Between the outer wrapper and the callable, each node must be a wrapper's own expression.
-  const wrappedCallable = `[type=${callableExpression}].expression:not(* :not(${typeScriptWrapper}.expression) *)`;
-  return `:matches([${field}.type=${callableExpression}], :has(> ${typeScriptWrapper}.${field}:has(${wrappedCallable})))`;
+const callableExpressionSelector = `[type=${callableExpression}]`;
+const typeScriptWrapper = ':matches(TSAsExpression, TSInstantiationExpression, TSNonNullExpression, TSSatisfiesExpression, TSTypeAssertion)';
+const wrappedExpressionAt = (field, expression) => {
+  // Between the outer wrapper and the match, each node must be a wrapper's own expression.
+  const wrappedExpression = `${expression}.expression:not(* :not(${typeScriptWrapper}.expression) *)`;
+  return `${typeScriptWrapper}.${field}:has(${wrappedExpression})`;
 };
-const namingAssignment = 'AssignmentExpression:matches([operator="="], [operator="&&="], [operator="||="], [operator="??="])';
-const callableProperty = `:matches(MethodDefinition, TSAbstractMethodDefinition, :matches(Property, PropertyDefinition)${callableAt('value')})`;
+const callableAt = (field) =>
+  `:matches([${field}.type=${callableExpression}], :has(> ${wrappedExpressionAt(field, callableExpressionSelector)}))`;
+const namingAssignment = ':matches(AssignmentPattern, AssignmentExpression:matches([operator="="], [operator="&&="], [operator="||="], [operator="??="]))';
+const callableProperty = `:matches(MethodDefinition, TSAbstractMethodDefinition, :matches(AccessorProperty, Property, PropertyDefinition)${callableAt('value')})`;
+const callableAssignment = `${namingAssignment}${callableAt('right')}`;
+const genericAssignedIdentifier = `Identifier[name=${genericIdentifier}]`;
+const genericStaticName = `:matches(Literal[value=${genericIdentifier}], TemplateLiteral[expressions.length=0][quasis.0.value.cooked=${genericIdentifier}])`;
+const callableNamesAt = (field) => [
+  ['[computed=false]', `:matches(Identifier, PrivateIdentifier).${field}[name=${genericIdentifier}]`],
+  ['', `${genericStaticName}.${field}`],
+  ['[computed=true]', wrappedExpressionAt(field, genericStaticName)],
+];
+const callableNameSelectors = (selector, field) =>
+  callableNamesAt(field).map(([guard, name]) => `${selector}${guard} > ${name}`);
+const genericAssignedMember = `MemberExpression:matches(${callableNamesAt('property')
+  .map(([guard, name]) => `${guard}:has(> ${name})`)
+  .join(', ')})`;
+const genericAssignedTarget = `:matches(${genericAssignedIdentifier}, ${genericAssignedMember})`;
 const genericSymbol = {
   selector: [
     `:matches(FunctionDeclaration, FunctionExpression, TSDeclareFunction, ClassDeclaration, ClassExpression) > Identifier.id[name=${genericIdentifier}]`,
     `VariableDeclarator${callableAt('init')} > Identifier.id[name=${genericIdentifier}]`,
-    `VariableDeclarator > :matches(ObjectPattern, ArrayPattern).id AssignmentPattern${callableAt('right')} > Identifier.left[name=${genericIdentifier}]`,
-    `${namingAssignment}${callableAt('right')} > Identifier.left[name=${genericIdentifier}]`,
-    `${callableProperty}[computed=false] > :matches(Identifier, PrivateIdentifier).key[name=${genericIdentifier}]`,
-    `${callableProperty} > Literal.key[value=${genericIdentifier}]`,
-    `${callableProperty} > TemplateLiteral.key[expressions.length=0][quasis.0.value.cooked=${genericIdentifier}]`,
+    `${callableAssignment} > ${genericAssignedIdentifier}.left`,
+    `${callableAssignment} > ${wrappedExpressionAt('left', genericAssignedTarget)}`,
+    ...callableNameSelectors(callableProperty, 'key'),
+    ...callableNameSelectors(`${callableAssignment} > MemberExpression.left`, 'property'),
   ].join(', '),
   message:
     'This function or class name is generic. Name it for the portfolio behavior it provides, as src/lib/cv-variants.ts does with cvPath.',
@@ -58,7 +74,7 @@ const genericPath = {
 
 export default [
   {
-    ignores: ['dist/', '.astro/', 'node_modules/', 'tmp/'],
+    ignores: ['dist/', '.astro/', 'node_modules/'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
