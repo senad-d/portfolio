@@ -100,8 +100,11 @@ const laneLabel = (lane: 'professional' | 'personal') =>
         </p>
 
         <div class="hero-actions mt-8 flex flex-wrap gap-3">
-          <a href="#projects" class="button-primary focus-ring">View projects</a
-          >
+          <a href="#projects" class="button-primary hero-project-link focus-ring">
+            <span class="hero-project-sweep" aria-hidden="true"></span>
+            <span class="hero-project-prompt" aria-hidden="true">❯</span>
+            <span class="hero-project-label">View projects</span>
+          </a>
           <a href="#contact" class="button-secondary focus-ring">Contact</a>
         </div>
       </div>
@@ -366,6 +369,9 @@ const laneLabel = (lane: 'professional' | 'personal') =>
 
             <h3 class="project-card-title mt-4 text-xl font-semibold tracking-tight text-[color:var(--text-100)]">
               {project.data.title}
+              <span class="project-signal" aria-hidden="true">
+                <span class="project-signal-tail" />
+              </span>
             </h3>
             <p class="project-card-summary mt-3 text-sm text-[color:var(--text-300)]">
               {project.data.summary}
@@ -902,7 +908,18 @@ const laneLabel = (lane: 'professional' | 'personal') =>
   </footer>
 
   <script>
+    import {
+      connectHeroProjectLightTrail,
+      createProjectSignalRelay,
+    } from '../components/project-command-prompt';
+
     (() => {
+      const projectMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const heroProjectLink = document.querySelector<HTMLAnchorElement>('.hero-project-link');
+      if (heroProjectLink) {
+        connectHeroProjectLightTrail(heroProjectLink, projectMotion);
+      }
+
       const filterContainer = document.querySelector('[data-project-filters]');
       const filterTrigger = document.querySelector('[data-filter-trigger]');
       const filterMenu = document.querySelector('[data-filter-menu]');
@@ -948,11 +965,11 @@ const laneLabel = (lane: 'professional' | 'personal') =>
       let activeLaneFilter = 'all';
       let isFilterMenuOpen = false;
 
-      const prefersReducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)',
-      ).matches;
-
       const panelAnimations = new WeakMap<HTMLDetailsElement, Animation>();
+      const projectSignals = new WeakMap<
+        HTMLDetailsElement,
+        ReturnType<typeof createProjectSignalRelay>
+      >();
 
       const getPanelContent = (panel: HTMLDetailsElement) => {
         const content = panel.querySelector('.details-content');
@@ -995,12 +1012,13 @@ const laneLabel = (lane: 'professional' | 'personal') =>
 
         stopPanelAnimation(panel);
         panel.open = true;
+        projectSignals.get(panel)?.play();
 
         if (!content) {
           return;
         }
 
-        if (options.animate === false || prefersReducedMotion) {
+        if (options.animate === false || projectMotion.matches || typeof content.animate !== 'function') {
           clearPanelInlineStyles(content);
           return;
         }
@@ -1053,6 +1071,7 @@ const laneLabel = (lane: 'professional' | 'personal') =>
       ) => {
         const content = getPanelContent(panel);
 
+        projectSignals.get(panel)?.clear();
         stopPanelAnimation(panel);
 
         if (!panel.open) {
@@ -1068,7 +1087,7 @@ const laneLabel = (lane: 'professional' | 'personal') =>
           return;
         }
 
-        if (options.animate === false || prefersReducedMotion) {
+        if (options.animate === false || projectMotion.matches || typeof content.animate !== 'function') {
           panel.open = false;
           clearPanelInlineStyles(content);
           return;
@@ -1299,6 +1318,11 @@ const laneLabel = (lane: 'professional' | 'personal') =>
           return;
         }
 
+        const signal = panel.parentElement?.querySelector<HTMLElement>('.project-signal');
+        if (signal) {
+          projectSignals.set(panel, createProjectSignalRelay(signal, summary, projectMotion));
+        }
+
         summary.addEventListener('click', (event) => {
           event.preventDefault();
 
@@ -1312,7 +1336,27 @@ const laneLabel = (lane: 'professional' | 'personal') =>
           syncExpandedCardState();
         });
 
-        panel.addEventListener('toggle', syncExpandedCardState);
+        panel.addEventListener('toggle', () => {
+          if (!panel.open) {
+            projectSignals.get(panel)?.clear();
+          }
+          syncExpandedCardState();
+        });
+      });
+
+      projectMotion.addEventListener('change', () => {
+        if (projectMotion.matches) {
+          for (const panel of projectDetailPanels) {
+            projectSignals.get(panel)?.clear();
+            panelAnimations.get(panel)?.finish();
+          }
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        for (const panel of projectDetailPanels) {
+          projectSignals.get(panel)?.clear();
+        }
       });
 
       laneOptionInputs.forEach((input) => {

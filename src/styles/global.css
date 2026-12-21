@@ -913,12 +913,51 @@ a {
   gap: 0.5ch;
 }
 
-.button-primary::before {
-  content: '❯ ' / '';
-}
-
 .button-primary:hover {
   background: #a2efaa;
+}
+
+.hero-project-link {
+  --hero-project-prompt-ink: #075329;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.hero-project-sweep {
+  position: absolute;
+  inset: -1rem auto -1rem 0;
+  width: 63%;
+  transform: translateX(-125%) skewX(-21deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #dcffde9e 43%,
+    #f2fff1cb 55%,
+    #c7ffce63 72%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.hero-project-prompt,
+.hero-project-label {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-project-link,
+  .hero-project-prompt {
+    transition: none;
+  }
+
+  .hero-project-link[data-project-pressed] {
+    background: #b4f8bc;
+  }
+
+  .hero-project-link[data-project-pressed] .hero-project-prompt {
+    color: var(--hero-project-prompt-ink);
+  }
 }
 
 .button-upwork {
@@ -1876,6 +1915,45 @@ a {
   content: '$ ' / '';
   color: var(--accent-green);
   font-weight: 500;
+}
+
+.project-signal {
+  position: absolute;
+  /* Halfway across the card padding, level with the first line of the title. */
+  inset-inline-start: calc(var(--space-5) / -2);
+  inset-block-start: 0.7em;
+  inset-block-start: 0.5lh;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin: -0.21875rem;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  box-shadow:
+    0 0 0.3rem #79c0ffb3,
+    0 0 0.75rem #79c0ff79;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.project-signal-tail {
+  position: absolute;
+  inset: 0.16rem auto auto 50%;
+  width: 0.115rem;
+  height: 2.6rem;
+  background: linear-gradient(var(--accent-cyan), #79c0ff70 38%, transparent);
+  transform: translateX(-50%) scaleY(0);
+  transform-origin: top;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-signal {
+    transition: none;
+  }
+
+  .project-card:not([hidden]):has(.details-panel[open]) .project-signal {
+    opacity: 1;
+  }
 }
 
 /* ── Hero layout: copy + terminal window ── */

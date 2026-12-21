@@ -231,14 +231,16 @@ Typography implementation:
 - Preserve the original layered gradient backdrop, masked 56px × 56px grid, and three sparse white/cyan/violet/warm star layers with twinkle, scroll parallax, rare near-star halos, and occasional desktop meteors. The black-hole effect lenses those same stars under a fine mouse pointer: outward displacement around a dark core, short tapered light arcs in each star's original tint, and continuous orbits (faster nearer the center) within a smoothly feathered 220px influence. Activation/recovery takes 200ms. Only a clipped local canvas patch is redrawn from the original stars/sprites; meteors are preserved. No new particles, persistent cursor trail, grid distortion, or baseline palette/density changes. Pointer exit, blur, resize, and tab hiding release the effect; touch/pen input has no interaction.
 - The viewport-sized decorative canvas is non-interactive and hidden from assistive technology. When the viewport is narrower than `768px` (`window.innerWidth`), the starfield uses the original lower-density, 30fps lite mode without halos or meteors. Reduced motion renders static stars and disables pointer lensing/orbits, both at load and on preference changes; no JavaScript retains the CSS backdrop with an empty canvas.
 - Terminal content is static; the final terminal cursor blinks continuously, while reduced-motion mode neutralizes the animation.
-- Scroll reveals are the one exception to the 150–250ms band: a 400ms ease-out rise (`--motion-duration-reveal`, `--motion-ease-reveal`). Elements entering the viewport together reveal in DOM order, 60ms apart (`--motion-reveal-step`); a later batch’s initial delay is capped at 240ms. Reduced motion skips the reveal entirely.
+- Command prompt feedback runs once per action. Activating **View projects** starts a 465ms mint sweep on the link without delaying navigation or adding motion to the destination. Opening **Details** starts a 690ms cyan relay up that card’s left gutter to its title prompt. Closing or filtering out a card clears its cue.
+- Scroll reveals take 400ms: an ease-out rise (`--motion-duration-reveal`, `--motion-ease-reveal`). Elements entering the viewport together reveal in DOM order, 60ms apart (`--motion-reveal-step`); a later batch’s initial delay is capped at 240ms. Reduced motion skips the reveal entirely.
 
 ### Reduced motion behavior
 
 For `prefers-reduced-motion: reduce`:
 
 - smooth scroll is disabled,
-- animation/transition durations are effectively neutralized globally.
+- animation/transition durations are effectively neutralized globally,
+- **View projects** uses a static green prompt on a lighter surface while pressed; **Details** shows a steady cyan dot at the title while open. Changing the motion preference cancels either in-flight cue without replaying it.
 
 ---
 
