@@ -7,7 +7,7 @@ This index lists project documentation used for planning, design, and delivery.
 - [UX Design Specification (As-Built, Code-First)](./UX_DESIGN_SPEC.md)
   - Current implementation-aligned UX baseline; code is the source of truth.
 - [Portfolio Vision & Jira Tasks](./PORTFOLIO_VISION_AND_JIRA_TASKS.md)
-  - Delivery roadmap, ticket sequence, acceptance criteria, and risks.
+  - Delivery roadmap and ticket acceptance criteria; use the UX spec for current behavior.
 - [Preflight Checklist](./PREFLIGHT_CHECKLIST.md)
   - Setup audit findings and resolved blockers for PORT-000.
 
@@ -15,8 +15,9 @@ This index lists project documentation used for planning, design, and delivery.
 
 - [Content Style Guide](./CONTENT_STYLE_GUIDE.md)
 - [Quality Report](./QUALITY_REPORT.md)
+  - Historical accessibility, performance, and SEO results.
 - [UI Spec Compliance Review (As-Built)](./UI_SPEC_COMPLIANCE_REVIEW.md)
-  - Compliance status and evidence mapped to the current implemented UX baseline.
+  - Current source evidence mapped to the UX spec, with historical verification results labeled separately.
 - [Maintenance Checklist](./MAINTENANCE_CHECKLIST.md)
 
 ## Related workflow docs (repository root)

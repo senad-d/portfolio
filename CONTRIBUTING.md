@@ -17,6 +17,9 @@ In a fresh clone, enable the repository’s pre-commit checks for this checkout:
 git config core.hooksPath .githooks
 ```
 
+The hook runs ESLint and the portfolio naming regression tests. It does not
+replace the full quality gate below.
+
 ## Make a focused change
 
 - Use a short branch name that includes the ticket ID when there is one, for example `feat/port-014-projects-page`. Write a short, descriptive commit subject.

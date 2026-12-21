@@ -1,8 +1,8 @@
 # UX Design Specification — As-Built (Code-First)
 
 **Document status:** Implementation-aligned (code is source of truth)  
-**Version:** 1.2  
-**Last updated:** 2026-09-15  
+**Version:** 1.3  
+**Last updated:** 2026-12-21  
 **Product:** Personal portfolio website (single-page, Astro + TypeScript + Tailwind)
 
 ---
@@ -15,7 +15,9 @@ It intentionally reflects shipped behavior from:
 - `src/pages/index.astro`
 - `src/layouts/MainLayout.astro`
 - `src/styles/global.css`
-- `src/content.config.ts`
+- `src/lib/projects.ts`
+- `src/data/profile.ts`
+- `src/lib/cv-variants.ts`
 
 Use this file as the baseline for future UX changes and ticket acceptance criteria.
 
@@ -74,7 +76,7 @@ Sticky header primary links (same order as sections):
 ### Mobile hardening in CSS
 
 - `min-height: 44px` on interactive controls (buttons/links/toggle/filter triggers).
-- At `max-width: 480px`, hero/contact/details action groups stack to full-width buttons.
+- At `max-width: 480px`, hero and project Details actions stack to full width. Contact and CV cards use one column below `640px`.
 - Body overflow guarded with `overflow-x: clip`.
 
 ---
@@ -84,17 +86,17 @@ Sticky header primary links (same order as sections):
 ### 5.1 Header and navigation
 
 - Includes skip link (`Skip to content`) targeting `#main-content`.
-- Active nav item tracking is scroll-aware and hash-aware: the section crossing a reference line 35% down the viewport is active; at the end of the page the last section (Contact) is active regardless of the URL hash.
+- Active nav item tracking is scroll-aware and hash-aware: the section crossing a reference line 35% down the area below the header is active; at the end of the page the last section (Contact) is active regardless of the URL hash.
 - `aria-current="true"` is moved to the active nav link.
 - Mobile menu closes on:
-  - nav link click,
+  - nav link click or hash change,
   - `Escape`,
   - breakpoint switch to desktop.
 
 ### 5.2 Hero (`#home`)
 
 - Kicker: `AWS · DevOps · AI`.
-- H1: `Reliable systems that help your business move forward` Each sentence is a block-level `.hero-title-line` span inside the single `h1`.
+- H1: `Reliable systems that help your business move forward`, rendered in one block-level `.hero-title-line` span.
 - CTA buttons:
   - Primary: `View projects` (`#projects`)
   - Secondary: `Contact` (`#contact`)
@@ -107,13 +109,9 @@ Sticky header primary links (same order as sections):
 #### Data and ordering
 
 - Loaded from markdown collection `projects`.
-- The complete collection is shown by default, sorted descending by normalized `startDate`.
-- Cards use a single chronological column at every viewport so the collection reads as one timeline rather than a featured-project dashboard.
-- Filtering narrows that visible collection directly; there is no separate selected/show-all mode.
-- Without JavaScript, all projects and native details remain available.
-- Date parser supports:
-  - `YYYY-MM`
-  - `Mon YYYY`
+- All projects are rendered in descending order by normalized `startDate`. With JavaScript enabled, the initially checked **Professional** lane limits what is visible; **All** shows the complete collection when no stack is selected.
+- Visible cards stay in a single chronological column at every viewport. There is no separate selected/show-all mode.
+- Without JavaScript, the filters do not update the list, but all projects and native Details panels remain available.
 
 #### Card model
 
@@ -123,7 +121,7 @@ Each card includes:
 - date range,
 - title,
 - summary,
-- stack chips,
+- up to four stack chips, plus a `+N more` chip if needed,
 - expandable details panel,
 - impact bullets,
 - external actions (`View code`, `npm package`, `Live project`, `Case study`) inside details where present.
@@ -136,23 +134,16 @@ From markdown body:
 - `## Approach`
 - `## Result`
 
-If headings are missing, code applies fallback text derived from summary/impact.
+If a heading is missing or its excerpt is empty, Problem falls back to the summary, Approach uses generic architecture text, and Result uses the first impact bullet or the summary.
 
 #### Filtering (implemented UX)
 
 - Always-visible lane radio controls and Stack trigger have at least 44px targets.
-- Stack trigger opens a popover menu; its badge is hidden unless a selection exists.
-- Lane filter uses radio options:
-  - All
-  - Professional
-  - Personal
-- Stack filter uses multi-select checkboxes (dynamic from all stack values).
-- “Clear” button resets selected stacks.
-- Lane/stack filters search the full collection. Stack choices are OR-matched, combined with the lane using AND.
-- Clearing filters restores the complete chronological collection.
-- Visible polite status announces the current result count and filter scope.
-- Empty-state message shown when no cards match.
-- Screen-reader live status (`aria-live="polite"`) announces result counts.
+- Lane uses an always-visible segmented radio group: **All**, **Professional**, **Personal**.
+- **Stack** opens a separate labeled popover with multi-select checkboxes from the complete collection. Its badge shows the number selected and is hidden when none are selected.
+- The popover can open above the trigger if there is not enough room below. It closes on trigger toggle, outside click, or `Escape`; `Escape` returns focus to the trigger.
+- A project must match the lane and at least one selected stack. With no stack selected, only the lane limits results. **Clear** resets stacks without changing the lane.
+- The visible status (`aria-live="polite"`) announces the count and filter scope. An empty-state message appears when no cards match.
 
 #### Details expansion behavior
 
@@ -179,7 +170,8 @@ If headings are missing, code applies fallback text derived from summary/impact.
 - Skills ledger grouped into:
   - AI Tooling
   - AWS Platform Delivery
-  - Infrastructure & Automation
+  - Tools & Automation
+  - Frameworks and Languages Used Across Projects
   - Observability & Security
 - Chips are non-interactive informational tags with hover styling.
 
@@ -191,7 +183,7 @@ If headings are missing, code applies fallback text derived from summary/impact.
 ### 5.8 Contact (`#contact`)
 
 - Contact links immediately follow the heading, with Email and Upwork first in DOM and visual order (side by side from 640px).
-- Response-time expectation text (usually within 24h).
+- The Email card carries the `24h response` hint.
 - Secondary audience guidance follows the links:
   - Hiring teams
   - Freelance clients
@@ -204,7 +196,7 @@ If headings are missing, code applies fallback text derived from summary/impact.
   - YouTube (external)
 - Email and Upwork are visually emphasized as top-priority contact CTAs.
 - External links use `target="_blank"` + `rel="noopener noreferrer"`.
-- A "CV downloads" row follows the contact links and precedes the audience guidance: two cards (Professional CV, Full CV) in the contact-card style with a green document icon, a `↓` arrow, and the `download` attribute. Both point to build-time PDFs under `cv/`.
+- A “CV downloads” group follows the contact links and precedes the audience guidance. **Professional CV** and **Full CV** use the contact-card style with a green document icon, a `↓` arrow, and the `download` attribute. See [CV downloads](../README.md#cv-downloads-generated-pdfs) for source files and download behavior.
 
 ### 5.9 Footer
 
@@ -219,7 +211,7 @@ Dark-first token system in `global.css`:
 - Backgrounds: `--bg-950`, `--bg-900`
 - Surfaces/borders: `--surface-800`, `--surface-780`, `--border-700`
 - Text: `--text-100`, `--text-200`, `--text-300`
-- Accents: `--accent-cyan`, `--accent-violet`
+- Accents: `--accent-green`, `--accent-cyan`, `--accent-violet`
 - Status: `--success`, `--warning`
 
 Styling direction: near-black terminal UI. Page backdrop uses the live baseline's layered gradients (`#030409` → `#070B16` → `#04060F`), panels `#111820`, text `#E6EDF3`, muted text `#9DA9B8`, prompt/primary green `#7EE787`, secondary links `#79C0FF`, warning `#E3B341`. Violet is reserved for explicit Personal labels. Controls/panels use 4–6px corners, solid primary surfaces, and restrained hover accents. Section headings use a single `❯` prefix, without duplicate path labels.
@@ -235,11 +227,11 @@ Typography implementation:
 
 - Standard transition timing is constrained around `150–250ms`.
 - Header/menu/filter/card/detail interactions use short motion tokens.
-- Background authority: immutable `senad-d/portfolio@71cf24c`, confirmed against live assets `index.DEYIQxzd.css` and `MainLayout.astro_astro_type_script_index_0_lang.Fz3Eq8Yz.js`. Restore source rather than reconstruct from descriptions; this supersedes the prior 3rem and 14rem interpretations.
-- Preserve the original layered gradient backdrop, masked 56px × 56px grid, and three sparse white/cyan/violet/warm star layers with twinkle, scroll parallax, rare near-star halos, and occasional desktop meteors. Objective 28 replaces erasing-only clearing with black-hole lensing of those same stars under a fine mouse pointer: outward displacement around a dark core, short tapered light arcs in each star's original tint, and continuous orbits (faster nearer the center) within a smoothly feathered 220px influence. Activation/recovery takes 200ms. Only a clipped local canvas patch is redrawn from the original stars/sprites; meteors are preserved. No new particles, persistent cursor trail, grid distortion, or baseline palette/density changes. Pointer exit, blur, resize, and tab hiding release the effect; touch/pen input has no interaction.
-- The viewport-sized decorative canvas is non-interactive and hidden from assistive technology. Mobile retains the original lower-density, 30fps lite mode without halos/meteors. Reduced motion renders static stars and disables pointer lensing/orbits, both at load and on preference changes; no JavaScript retains the CSS backdrop with an empty canvas.
+- Background baseline: [`senad-d/portfolio@71cf24c`](https://github.com/senad-d/portfolio/tree/71cf24c). Preserve the copied starfield source verbatim except for the additive lensing hook; the fingerprint test covers the baseline source.
+- Preserve the original layered gradient backdrop, masked 56px × 56px grid, and three sparse white/cyan/violet/warm star layers with twinkle, scroll parallax, rare near-star halos, and occasional desktop meteors. The black-hole effect lenses those same stars under a fine mouse pointer: outward displacement around a dark core, short tapered light arcs in each star's original tint, and continuous orbits (faster nearer the center) within a smoothly feathered 220px influence. Activation/recovery takes 200ms. Only a clipped local canvas patch is redrawn from the original stars/sprites; meteors are preserved. No new particles, persistent cursor trail, grid distortion, or baseline palette/density changes. Pointer exit, blur, resize, and tab hiding release the effect; touch/pen input has no interaction.
+- The viewport-sized decorative canvas is non-interactive and hidden from assistive technology. When the viewport is narrower than `768px` (`window.innerWidth`), the starfield uses the original lower-density, 30fps lite mode without halos or meteors. Reduced motion renders static stars and disables pointer lensing/orbits, both at load and on preference changes; no JavaScript retains the CSS backdrop with an empty canvas.
 - Terminal content is static; the final terminal cursor blinks continuously, while reduced-motion mode neutralizes the animation.
-- Scroll reveals are the one exception to the 150–250ms band: a 400ms ease-out rise (`--motion-duration-reveal`, `--motion-ease-reveal`). Elements entering the viewport together reveal in DOM order, 60ms apart (`--motion-reveal-step`); a later batch waits at most 240ms behind the previous one so nothing overtakes or lags. Reduced motion skips the reveal entirely.
+- Scroll reveals are the one exception to the 150–250ms band: a 400ms ease-out rise (`--motion-duration-reveal`, `--motion-ease-reveal`). Elements entering the viewport together reveal in DOM order, 60ms apart (`--motion-reveal-step`); a later batch’s initial delay is capped at 240ms. Reduced motion skips the reveal entirely.
 
 ### Reduced motion behavior
 
@@ -266,24 +258,19 @@ Implemented accessibility baseline includes:
 
 ## 9) Content model and constraints
 
-Project markdown schema (`src/content.config.ts`) enforces:
-
-- required `title`, `summary`, `lane`, `stack`, `impact`,
-- status enum (`completed | in-progress | archived`),
-- date format constraints for `startDate`/`endDate`,
-- at least one external project link (`github | live | caseStudy`).
-
-This keeps portfolio project quality and card rendering consistency stable.
+See [project entry structure and frontmatter](./CONTENT_STYLE_GUIDE.md#project-entry-structure) for the headings and fields used by the site.
 
 ---
 
 ## 10) Quality verification snapshot
 
-Terminal refinement regression coverage lives in `tests/e2e/terminal-refinements.spec.ts`; existing smoke coverage remains in `tests/e2e/smoke.spec.ts`. Run `npm run test:e2e` (or pass a spec path for a focused run). The regression suite covers tablet navigation, chronological project browsing, full-collection filters, empty states, touch targets, badge hiding, contact order, truthful hero content, and no-JS project access.
+Run `npm run test:e2e` for the whole suite, or pass one or more spec paths after `--`. [`smoke.spec.ts`](../tests/e2e/smoke.spec.ts) covers core navigation and project interactions, including the Professional default. [`terminal-refinements.spec.ts`](../tests/e2e/terminal-refinements.spec.ts) covers tablet navigation, chronological project browsing, filters, empty states, touch targets, contact order, terminal content, and no-JavaScript project access. [`cv-download.spec.ts`](../tests/e2e/cv-download.spec.ts) verifies the two PDF links, served PDFs, and click beacons.
 
 Background regression coverage lives in `tests/e2e/header-dot-effect.spec.ts` and `tests/e2e/star-black-hole.spec.ts`: immutable source fingerprint (excluding only the additive hook), live gradient/grid values, sparse viewport-sized canvas, twinkle/scroll rendering, keyboard access, local mouse core and recovery, outward star displacement, curved light arcs, continuous stationary-pointer rotation, touch/pen exclusion, reduced motion at load and runtime, and no-JavaScript fallback. These tests guard the source-backed restoration; they do not replace visual comparison with the live assets.
 
-Objective 7 verification (fresh production build):
+### Historical verification
+
+Objective 7 verification (fresh production build at the time):
 
 - `npm run validate`: passed; 0 Astro errors/warnings/hints.
 - `npm run test:e2e -- --workers=2 --output=/tmp/portfolio-obj7-test-results`: 66 passed across desktop/mobile Chromium. Seven new regression cases failed before implementation; the no-JS baseline already passed.
