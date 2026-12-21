@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { projectLinksSchema } from './lib/project-links';
 
 const projects = defineCollection({
   loader: glob({ base: './src/content/projects', pattern: '**/*.md' }),
@@ -26,26 +27,7 @@ const projects = defineCollection({
       ),
     stack: z.array(z.string()).min(1),
     impact: z.array(z.string()).min(1),
-    links: z
-      .object({
-        github: z.url().optional(),
-        npm: z.url().optional(),
-        live: z.url().optional(),
-        caseStudy: z.url().optional(),
-      })
-      .refine(
-        (entryLinks) =>
-          Boolean(
-            entryLinks.github ||
-            entryLinks.npm ||
-            entryLinks.live ||
-            entryLinks.caseStudy,
-          ),
-        {
-          message:
-            'Provide at least one link in links.github, links.npm, links.live, or links.caseStudy.',
-        },
-      ),
+    links: projectLinksSchema,
   }),
 });
 
