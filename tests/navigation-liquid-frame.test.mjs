@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   createNavigationLiquidFrame,
+  findNavigationFragmentTarget,
   trackNavigationScroll,
 } from '../src/layouts/navigation-liquid-frame.ts';
 
@@ -42,7 +43,7 @@ function navigationFrame() {
 
 function navigationScroll(hasNativeScrollEnd = true) {
   let idle;
-  let reconciliations = 0;
+  const reconciliationMotion = [];
   const view = {
     setTimeout(callback) {
       idle = callback;
@@ -55,13 +56,14 @@ function navigationScroll(hasNativeScrollEnd = true) {
   return {
     scroll: trackNavigationScroll(
       view,
-      () => {
-        reconciliations += 1;
+      (animate) => {
+        reconciliationMotion.push(animate);
       },
       hasNativeScrollEnd,
     ),
     runIdle: () => idle?.(),
-    reconciliations: () => reconciliations,
+    reconciliations: () => reconciliationMotion.length,
+    reconciliationMotion,
   };
 }
 
@@ -175,6 +177,72 @@ test('a queued layout sync skips a newer selection but still runs when idle', ()
   scroll.clear();
   queuedLayoutSync();
   assert.equal(reconciliations(), 1);
+});
+
+test('requests liquid motion for scroll tracking without overriding a pending anchor', () => {
+  const { scroll, reconciliationMotion } = navigationScroll();
+  scroll.reconcileWhenIdle();
+  scroll.begin('contact', 'home');
+  scroll.reconcileFromScroll();
+  assert.deepEqual(reconciliationMotion, [false]);
+
+  scroll.onScroll();
+  scroll.onScrollEnd();
+  scroll.reconcileFromScroll();
+  assert.deepEqual(reconciliationMotion, [false, false, true]);
+});
+
+test('manual scrolling can resume liquid tracking immediately after interrupting an anchor', () => {
+  const { scroll, reconciliationMotion } = navigationScroll();
+  scroll.finish(true);
+  assert.deepEqual(reconciliationMotion, []);
+
+  scroll.begin('contact', 'home');
+  scroll.finish(true);
+  assert.equal(scroll.pending, '');
+  assert.deepEqual(reconciliationMotion, [true]);
+
+  scroll.begin('projects', 'contact', false, 'fragment');
+  scroll.finish(true);
+  scroll.reconcileFromScroll();
+  assert.deepEqual(reconciliationMotion, [true, true, true]);
+});
+
+test('tracks a direct fragment without motion until its native scroll ends', () => {
+  const { scroll, reconciliationMotion, runIdle } = navigationScroll();
+  scroll.begin('contact', 'home', false, 'fragment');
+  assert.equal(scroll.consumeHash('contact'), true);
+  scroll.onScroll();
+  runIdle();
+  scroll.reconcileFromScroll();
+  assert.equal(scroll.pending, 'contact');
+  assert.deepEqual(reconciliationMotion, [false]);
+
+  scroll.onScrollEnd();
+  scroll.reconcileFromScroll();
+  assert.deepEqual(reconciliationMotion, [false, false, true]);
+});
+
+test('decodes an encoded navigation fragment unless a literal ID already matches', () => {
+  const contact = { id: 'contact' };
+  const literal = { id: '%63ontact' };
+  const elements = new Map([[contact.id, contact]]);
+  const document = { getElementById: (id) => elements.get(id) ?? null };
+
+  assert.equal(findNavigationFragmentTarget('contact', document), contact);
+  assert.equal(findNavigationFragmentTarget('%63ontact', document), contact);
+  elements.set(literal.id, literal);
+  assert.equal(findNavigationFragmentTarget('%63ontact', document), literal);
+});
+
+test('a malformed fragment stays a literal lookup without throwing', () => {
+  const literal = { id: '%zz' };
+  const document = {
+    getElementById: (id) => (id === literal.id ? literal : null),
+  };
+
+  assert.equal(findNavigationFragmentTarget('%zz', document), literal);
+  assert.equal(findNavigationFragmentTarget('%e0%a4', document), null);
 });
 
 test('recognizes the native hash change even when scrolling completes first', () => {

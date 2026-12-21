@@ -190,6 +190,7 @@ const navLinks = [
     <script>
       import {
         createNavigationLiquidFrame,
+        findNavigationFragmentTarget,
         trackNavigationScroll,
       } from './navigation-liquid-frame';
 
@@ -872,13 +873,13 @@ const navLinks = [
         const getHeaderOffset = () =>
           headerElement ? headerElement.getBoundingClientRect().height : 64;
 
-        const setActiveLink = (sectionId: string, explicit = false) => {
+        const setActiveLink = (sectionId: string, animate = false) => {
           if (!sectionId || sectionId === activeSectionId) {
             return;
           }
 
           const from =
-            explicit && activeLink ? liquidFrame?.getOrigin(activeLink) : null;
+            animate && activeLink ? liquidFrame?.getOrigin(activeLink) : null;
           activeSectionId = sectionId;
 
           navLinks.forEach((link) => {
@@ -902,7 +903,7 @@ const navLinks = [
           }
         };
 
-        const hashSectionId = () => window.location.hash.slice(1);
+        const currentFragment = () => window.location.hash.slice(1);
 
         const syncHeaderScrolledState = () => {
           if (!headerElement) {
@@ -916,7 +917,7 @@ const navLinks = [
           }
         };
 
-        const syncActiveFromScroll = () => {
+        const syncActiveFromScroll = (animate = false) => {
           const headerOffset = getHeaderOffset();
           const nearPageBottom =
             window.innerHeight + window.scrollY >=
@@ -925,7 +926,7 @@ const navLinks = [
           // At the end of the page the last section is the one on screen,
           // whatever the URL hash says.
           if (nearPageBottom) {
-            setActiveLink(sections[sections.length - 1].id);
+            setActiveLink(sections[sections.length - 1].id, animate);
             return;
           }
 
@@ -939,7 +940,7 @@ const navLinks = [
           });
 
           if (sectionAtReferenceLine) {
-            setActiveLink(sectionAtReferenceLine.id);
+            setActiveLink(sectionAtReferenceLine.id, animate);
             return;
           }
 
@@ -953,19 +954,7 @@ const navLinks = [
             }
           }
 
-          setActiveLink(currentSection.id);
-        };
-
-        const syncActiveFromHash = () => {
-          const sectionId = hashSectionId();
-
-          if (sectionsById.has(sectionId)) {
-            setActiveLink(sectionId);
-            window.requestAnimationFrame(navigationScroll.reconcileWhenIdle);
-            return;
-          }
-
-          syncActiveFromScroll();
+          setActiveLink(currentSection.id, animate);
         };
 
         const hasNativeScrollEnd = 'onscrollend' in document;
@@ -985,41 +974,82 @@ const navLinks = [
           const targetTop = Math.max(0, Math.min(anchorTop, scrollEnd));
           return Math.abs(root.scrollTop - targetTop) < 1;
         };
-        const interruptNavigationScroll = () => {
-          liquidFrame?.clear();
-          navigationScroll.finish();
+        const syncActiveFromFragment = (
+          fragment: string,
+          target: HTMLElement,
+        ) => {
+          navigationScroll.begin(
+            fragment,
+            currentFragment(),
+            hasNativeScrollEnd && isAtAnchorPosition(target),
+            'fragment',
+          );
+          if (sectionsById.has(target.id)) setActiveLink(target.id);
+          window.requestAnimationFrame(navigationScroll.reconcileWhenIdle);
         };
+
+        const syncActiveFromHash = () => {
+          const fragment = currentFragment();
+          const target = findNavigationFragmentTarget(fragment, document);
+          if (target) {
+            syncActiveFromFragment(fragment, target);
+          } else {
+            syncActiveFromScroll();
+          }
+        };
+
+        const interruptNavigationScroll = () => navigationScroll.finish(true);
+        const isNativeNavigationClick = (event: MouseEvent) =>
+          !event.defaultPrevented &&
+          event.button === 0 &&
+          !event.altKey &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey;
 
         navLinks.forEach((link) => {
           link.addEventListener('click', (event) => {
-            if (
-              event.defaultPrevented ||
-              event.button !== 0 ||
-              event.altKey ||
-              event.ctrlKey ||
-              event.metaKey ||
-              event.shiftKey
-            ) {
-              return;
-            }
+            if (!isNativeNavigationClick(event)) return;
 
             const target = sectionsById.get(link.hash.slice(1));
             if (!target) return;
 
             const alreadyAtTarget =
               hasNativeScrollEnd && isAtAnchorPosition(target);
-            navigationScroll.begin(target.id, hashSectionId(), alreadyAtTarget);
-            setActiveLink(target.id, desktopMediaQuery.matches);
+            navigationScroll.begin(
+              target.id,
+              currentFragment(),
+              alreadyAtTarget,
+            );
+            setActiveLink(target.id, true);
           });
         });
 
         // Other page anchors retain their own native behavior, including when
         // one follows the same hash as an in-progress header selection.
         document.addEventListener('click', (event) => {
-          if (!(event.target instanceof Element)) return;
+          if (
+            !isNativeNavigationClick(event) ||
+            !(event.target instanceof Element)
+          ) {
+            return;
+          }
+
           const anchor = event.target.closest('a[href^="#"]');
-          if (anchor && !anchor.hasAttribute('data-nav-link')) {
-            interruptNavigationScroll();
+          if (
+            !(anchor instanceof HTMLAnchorElement) ||
+            anchor.hasAttribute('data-nav-link')
+          ) {
+            return;
+          }
+
+          liquidFrame?.clear();
+          const fragment = anchor.hash.slice(1);
+          const target = findNavigationFragmentTarget(fragment, document);
+          if (target) {
+            syncActiveFromFragment(fragment, target);
+          } else {
+            navigationScroll.finish();
           }
         });
 
@@ -1035,7 +1065,7 @@ const navLinks = [
 
           window.requestAnimationFrame(() => {
             syncHeaderScrolledState();
-            navigationScroll.reconcileWhenIdle();
+            navigationScroll.reconcileFromScroll();
             isScrollSyncScheduled = false;
           });
         };
@@ -1050,7 +1080,7 @@ const navLinks = [
 
           // A rapid second jump can supersede an already-queued hash event.
           if (new URL(event.newURL).hash !== window.location.hash) return;
-          if (navigationScroll.consumeHash(hashSectionId())) return;
+          if (navigationScroll.consumeHash(currentFragment())) return;
           navigationScroll.clear();
           liquidFrame?.clear();
           syncActiveFromHash();

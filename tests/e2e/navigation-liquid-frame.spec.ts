@@ -12,13 +12,16 @@ async function openInlineNavigation(page: Page, width = 1280, height = 800) {
   return page.getByRole('navigation', { name: 'Primary navigation' });
 }
 
-// Freeze only the real header animation on activation, then sample its rendered
-// edges. Do not rely on the CI browser drawing a frame at a wall-clock deadline.
-async function recordLiquidFrame(nav: Locator) {
-  await nav.evaluate((element, selector) => {
-    element.addEventListener(
-      'click',
-      () => {
+// Freeze only the real header animation, then sample its rendered edges
+// without relying on the CI browser drawing a frame at a wall-clock deadline.
+async function recordLiquidFrame(
+  nav: Locator,
+  trigger: 'click' | 'selection' = 'click',
+) {
+  await nav.evaluate(
+    (element, { selector, trigger }) => {
+      delete element.dataset.liquidSample;
+      const sample = () => {
         const frame = element.querySelector<HTMLElement>(selector);
         const trip = frame?.getAnimations()[0];
         if (!frame || !trip) {
@@ -43,10 +46,23 @@ async function recordLiquidFrame(nav: Locator) {
             (link) => getComputedStyle(link, '::before').content !== 'none',
           ).length,
         });
-      },
-      { once: true },
-    );
-  }, frameSelector);
+      };
+      if (trigger === 'click') {
+        element.addEventListener('click', sample, { once: true });
+      } else {
+        const observer = new MutationObserver(() => {
+          observer.disconnect();
+          sample();
+        });
+        observer.observe(element, {
+          attributes: true,
+          attributeFilter: ['aria-current'],
+          subtree: true,
+        });
+      }
+    },
+    { selector: frameSelector, trigger },
+  );
 }
 
 const liquidSample = async (nav: Locator) =>
@@ -149,6 +165,47 @@ test('inline anchors navigate immediately while one liquid frame stretches in ei
   await home.click();
   expect(await liquidSample(nav)).toBeNull();
   await expect(current).toHaveText('Home');
+});
+
+test('wheel scrolling uses the same liquid frame as link activation without changing the hash', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The Liquid frame belongs to the inline header');
+  const nav = await openInlineNavigation(page);
+  const home = nav.getByRole('link', { name: 'Home', exact: true });
+  const projects = nav.getByRole('link', { name: 'Projects' });
+  const frame = nav.locator(frameSelector);
+  const heading = page.getByRole('heading', { name: /^projects$/i });
+  await expect(home).toHaveAttribute('aria-current', 'true');
+
+  await recordLiquidFrame(nav, 'selection');
+  await page.mouse.move(20, 400);
+  const distance = await heading.evaluate((element) =>
+    Math.ceil(element.getBoundingClientRect().top - 180),
+  );
+  await page.mouse.wheel(0, distance);
+  await expect(projects).toHaveAttribute('aria-current', 'true');
+  await expect(heading).toBeInViewport();
+  await expect(page).toHaveURL(/\/portfolio\/$/);
+  const wheel = await liquidSample(nav);
+  expect(
+    wheel,
+    'crossing into Projects should animate instead of snapping',
+  ).not.toBeNull();
+  await finishLiquidFrame(frame);
+  await expect(frame).toBeHidden();
+
+  await watchAnchorScrollEnd(nav);
+  await home.click();
+  await expect(nav).toHaveAttribute('data-anchor-scroll-ended', 'true');
+  await expect(frame).toBeHidden();
+  await recordLiquidFrame(nav);
+  await projects.click();
+  await expect(page).toHaveURL(/#projects$/);
+  expect(await liquidSample(nav)).toEqual(wheel);
+  await finishLiquidFrame(frame);
+  await expect(frame).toBeHidden();
 });
 
 test('a native jump across the page does not select intermediate sections', async ({

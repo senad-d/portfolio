@@ -236,6 +236,16 @@ checks:
         src/styles/global.css,
         tests/e2e/navigation-liquid-frame.spec.ts,
       ]
+  - name: navigation-fragment-browser
+    command: npm run test:e2e -- tests/e2e/navigation-fragment.spec.ts
+    covers:
+      [
+        src/layouts/MainLayout.astro,
+        src/layouts/navigation-liquid-frame.ts,
+        src/pages/index.astro,
+        src/styles/global.css,
+        tests/e2e/navigation-fragment.spec.ts,
+      ]
   - name: cv-downloads
     command: npm run test:e2e -- tests/e2e/cv-download.spec.ts
     covers:

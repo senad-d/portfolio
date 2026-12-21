@@ -107,28 +107,45 @@ function hasNavigationBounds(bounds: NavigationBounds) {
   return bounds.width > 0 && bounds.height > 0;
 }
 
+export function findNavigationFragmentTarget(
+  fragment: string,
+  page: Pick<Document, 'getElementById'>,
+) {
+  // Native fragment navigation tries the literal ID before decoding.
+  const literalTarget = page.getElementById(fragment);
+  if (literalTarget || !fragment.includes('%')) return literalTarget;
+
+  try {
+    return page.getElementById(decodeURIComponent(fragment));
+  } catch (error) {
+    if (error instanceof URIError) return null;
+    throw error;
+  }
+}
+
 // Native anchor scrolling has no completion promise. On browsers with
 // scrollend, a gap before or between scroll events is not completion.
 export function trackNavigationScroll(
   view: Pick<Window, 'setTimeout' | 'clearTimeout'>,
-  reconcile: () => void,
+  reconcile: (animate: boolean) => void,
   hasNativeScrollEnd: boolean,
 ) {
-  let pending = '';
+  let pending: { fragment: string; source: 'header' | 'fragment' } | null =
+    null;
   let expectedHash = '';
   let timer: number | undefined;
   let scrolled = false;
 
   function clear() {
     view.clearTimeout(timer);
-    pending = '';
+    pending = null;
     scrolled = false;
   }
 
-  function finish() {
+  function finish(animate = false) {
     if (!pending) return;
     clear();
-    reconcile();
+    reconcile(animate);
   }
 
   function waitForScrollIdle() {
@@ -138,22 +155,30 @@ export function trackNavigationScroll(
 
   return {
     get pending() {
-      return pending;
+      return pending?.fragment ?? '';
     },
     reconcileWhenIdle() {
-      if (!pending) reconcile();
+      if (pending?.source !== 'header') reconcile(false);
     },
-    begin(sectionId: string, currentHash: string, alreadyAtTarget = false) {
+    reconcileFromScroll() {
+      if (pending?.source !== 'header') reconcile(!pending);
+    },
+    begin(
+      fragment: string,
+      currentHash: string,
+      alreadyAtTarget = false,
+      source: 'header' | 'fragment' = 'header',
+    ) {
       clear();
-      pending = sectionId;
-      if (sectionId !== currentHash) expectedHash = sectionId;
+      pending = { fragment, source };
+      if (fragment !== currentHash) expectedHash = fragment;
       // A same-position anchor emits no scrollend; older browsers always
       // need the idle fallback.
       if (!hasNativeScrollEnd || alreadyAtTarget) waitForScrollIdle();
     },
-    consumeHash(sectionId: string) {
+    consumeHash(fragment: string) {
       // A native jump can finish scrolling before its hashchange is sent.
-      const fromSelection = expectedHash !== '' && expectedHash === sectionId;
+      const fromSelection = expectedHash !== '' && expectedHash === fragment;
       expectedHash = '';
       return fromSelection;
     },
