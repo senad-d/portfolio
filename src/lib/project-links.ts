@@ -4,6 +4,11 @@ function httpsProjectLink(hostname?: string) {
   return z
     .string()
     .refine(
+      (value) =>
+        ['\t', '\n', '\r'].every((character) => !value.includes(character)),
+      { message: 'Use a URL without tabs or line breaks.' },
+    )
+    .refine(
       (value) => {
         const url = URL.parse(value);
         return (

@@ -78,6 +78,20 @@ test('reports invalid and relative URLs as field errors without throwing', async
   }
 });
 
+test('rejects tabs and line breaks in a live project link', async () => {
+  const schema = await loadProjectLinksSchema();
+  for (const [label, whitespace] of [
+    ['TAB', '\t'],
+    ['LF', '\n'],
+    ['CR', '\r'],
+  ]) {
+    await test.step(label, () => {
+      const live = `${httpsProjectLinks.live}${whitespace}`;
+      expectProjectLinkFieldError(schema.safeParse({ live }), 'live');
+    });
+  }
+});
+
 for (const { field, mixedCaseUrl, otherServiceUrl } of [
   {
     field: 'github',
