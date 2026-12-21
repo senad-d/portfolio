@@ -1,8 +1,8 @@
 # Quality Report
 
-This file tracks accessibility, performance, and SEO checks during release hardening.
+This file records the PORT-012 and PORT-014 release-hardening checks. The results below are historical, not current measurements. For the current regression coverage, see the [UX spec](./UX_DESIGN_SPEC.md#10-quality-verification-snapshot).
 
-## Current status
+## Release-hardening results
 
 - Baseline scaffold established.
 - PORT-012 mobile hardening checks completed (375x812, 390x844, and 320x568 viewport validation).
@@ -14,5 +14,5 @@ This file tracks accessibility, performance, and SEO checks during release harde
   - Accessibility: **100**
   - Best Practices: **100**
   - SEO: **100**
-- Metadata/social preview hardening completed with canonical, Open Graph, and Twitter card tags plus `public/og-image.svg`.
+- Metadata/social preview hardening added canonical, Open Graph, and Twitter card tags. See the [UI spec compliance review](./UI_SPEC_COMPLIANCE_REVIEW.md#3-compliance-matrix) for the current share image.
 - Playwright smoke coverage added (`npm run test:e2e`) for load, sticky header, anchors, project filtering, and contact-link checks.

@@ -39,7 +39,7 @@ Run these from the repository root. See [Contributing](./CONTRIBUTING.md) for pr
 ## Rules
 
 - Prefer semantic HTML and small, maintainable changes. Keep JavaScript minimal; avoid unnecessary hydration and heavy dependencies.
-- Follow the [UX spec](./docs/UX_DESIGN_SPEC.md) for header, navigation, external links, motion, and accessibility. For background changes, follow the [starfield baseline and regression notes](./README.md#ui-regression-checks).
+- Follow the [UX spec](./docs/UX_DESIGN_SPEC.md) for header, navigation, external links, motion, and accessibility. For background changes, follow the [starfield baseline](./docs/UX_DESIGN_SPEC.md#7-motion-and-ambient-effects) and [regression notes](./docs/UX_DESIGN_SPEC.md#10-quality-verification-snapshot).
 - Do not hand-edit `dist/`, `.astro/`, or vendored dependencies and fonts. Follow the source mappings for [generated routes](./README.md#agent-browsing-surface) and [CV downloads](./README.md#cv-downloads-generated-pdfs). Never duplicate profile or project fields in an endpoint.
 - Treat published CV slugs and the browser tool names, descriptions, and input schemas as public contracts; keep them stable.
 - Keep environment overrides in ignored root `.env` or `.env.production` files and private notes in ignored `.local/`. Never commit credentials or put them in `PUBLIC_` variables.
