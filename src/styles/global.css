@@ -1,4 +1,11 @@
-@import 'tailwindcss/index.css' source('..');
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+
+@layer utilities {
+  @tailwind utilities source('..');
+}
 
 :root {
   color-scheme: dark;
