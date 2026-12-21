@@ -34,3 +34,18 @@ test('admin page declares one pinned Decap CMS script with integrity and anonymo
   });
   expect(attributes).toHaveLength(3);
 });
+
+test('admin config is served beside the editor with the GitHub projects collection', async ({
+  request,
+}) => {
+  const config = await request.get('/portfolio/admin/config.yml', {
+    maxRedirects: 0,
+  });
+  expect(config.status()).toBe(200);
+
+  const yaml = await config.text();
+  expect(yaml).toMatch(/^backend:\r?\n {2}name: github\s*$/m);
+  expect(yaml).toMatch(
+    /^collections:\r?\n {2}- name: projects\r?\n {4}label: Projects\r?\n {4}folder: src\/content\/projects\s*$/m,
+  );
+});

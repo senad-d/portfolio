@@ -21,9 +21,30 @@ commands:
 ports: {}
 areas:
   - id: website
-    paths: [src/pages/index.astro, src/layouts/, src/components/SectionTitle.astro, src/styles/, public/]
+    paths:
+      [
+        src/pages/index.astro,
+        src/layouts/,
+        src/components/SectionTitle.astro,
+        src/styles/,
+        public/,
+      ]
     agent: frontend
-    terms: [section, hero, terminal, navigation, project, filter, contact, starfield, admin, cms, font, jetbrains-mono]
+    terms:
+      [
+        section,
+        hero,
+        terminal,
+        navigation,
+        project,
+        filter,
+        contact,
+        starfield,
+        admin,
+        cms,
+        font,
+        jetbrains-mono,
+      ]
   - id: portfolio-content
     paths: [src/content/, src/data/, _templates/, scripts/new-project.sh]
     agent: writer
@@ -40,11 +61,35 @@ areas:
       - src/assets/
       - src/components/AgentTools.astro
     agent: frontend
-    terms: [agent, agent-index, llms, project, profile, cv, variant, pdf, project-links, schema, jetbrains-mono]
+    terms:
+      [
+        agent,
+        agent-index,
+        llms,
+        project,
+        profile,
+        cv,
+        variant,
+        pdf,
+        project-links,
+        schema,
+        jetbrains-mono,
+      ]
   - id: browser-tests
     paths: [tests/e2e/, playwright.config.ts]
     agent: frontend
-    terms: [smoke, terminal, refinements, header-dot, star-black-hole, cv-download, admin-cms, jetbrains-mono, project-links]
+    terms:
+      [
+        smoke,
+        terminal,
+        refinements,
+        header-dot,
+        star-black-hole,
+        cv-download,
+        admin-cms,
+        jetbrains-mono,
+        project-links,
+      ]
   - id: delivery
     paths:
       - .github/workflows/
@@ -65,7 +110,22 @@ areas:
       - scripts/qa.sh
       - scripts/lighthouse.sh
     agent: devops
-    terms: [pages, deploy, ci, dev, qa, lighthouse, dependabot, pre-commit, portfolio, naming, lint, node-version, docker]
+    terms:
+      [
+        pages,
+        deploy,
+        ci,
+        dev,
+        qa,
+        lighthouse,
+        dependabot,
+        pre-commit,
+        portfolio,
+        naming,
+        lint,
+        node-version,
+        docker,
+      ]
   - id: documentation
     paths:
       - docs/
@@ -84,10 +144,53 @@ areas:
     terms: [portfolio, ux, content, maintenance, quality, task, bug]
 checks:
   # For non-code files in these paths, lint checks names, not contents.
-  - { name: lint, command: npm run lint, covers: [src/, tests/, docs/, public/, _templates/, '*.mjs', '*.cjs', playwright.config.ts] }
-  - { name: portfolio-naming, command: node --test tests/portfolio-naming.test.mjs, covers: [eslint.config.mjs, tests/portfolio-naming.test.mjs] }
-  - { name: typecheck, command: npm run typecheck, covers: [src/, tests/, tsconfig.json, playwright.config.ts] }
-  - { name: static-build, command: npm run build, covers: [src/, public/, astro.config.mjs] }
+  - {
+      name: lint,
+      command: npm run lint,
+      covers:
+        [
+          src/,
+          tests/,
+          docs/,
+          public/,
+          _templates/,
+          '*.mjs',
+          '*.cjs',
+          playwright.config.ts,
+        ],
+    }
+  - {
+      name: portfolio-naming,
+      command: node --test tests/portfolio-naming.test.mjs,
+      covers: [eslint.config.mjs, tests/portfolio-naming.test.mjs],
+    }
+  - {
+      name: typecheck,
+      command: npm run typecheck,
+      covers: [src/, tests/, tsconfig.json, playwright.config.ts],
+    }
+  - {
+      name: static-build,
+      command: npm run build,
+      covers: [src/, public/, astro.config.mjs],
+    }
+  - name: admin-cms
+    command: npm run test:e2e -- tests/e2e/admin-cms.spec.ts
+    covers:
+      [
+        public/admin/index.html,
+        public/admin/config.yml,
+        tests/e2e/admin-cms.spec.ts,
+      ]
   - name: cv-downloads
     command: npm run test:e2e -- tests/e2e/cv-download.spec.ts
-    covers: [src/pages/index.astro, src/pages/cv/, src/lib/cv.ts, src/lib/cv-variants.ts, src/data/profile.ts, src/content/projects/, tests/e2e/cv-download.spec.ts]
+    covers:
+      [
+        src/pages/index.astro,
+        src/pages/cv/,
+        src/lib/cv.ts,
+        src/lib/cv-variants.ts,
+        src/data/profile.ts,
+        src/content/projects/,
+        tests/e2e/cv-download.spec.ts,
+      ]
