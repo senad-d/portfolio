@@ -28,6 +28,7 @@ areas:
         src/components/SectionTitle.astro,
         src/components/project-command-prompt.ts,
         tests/project-command-prompt.test.mjs,
+        tests/navigation-liquid-frame.test.mjs,
         src/styles/,
         public/,
       ]
@@ -38,6 +39,7 @@ areas:
         hero,
         terminal,
         navigation,
+        liquid-frame,
         project,
         filter,
         command-prompt,
@@ -97,6 +99,8 @@ areas:
         command-prompt,
         light-trail,
         signal-relay,
+        navigation,
+        liquid-frame,
       ]
   - id: delivery
     paths:
@@ -182,6 +186,15 @@ checks:
         ],
     }
   - {
+      name: navigation-liquid-frame,
+      command: node --test tests/navigation-liquid-frame.test.mjs,
+      covers:
+        [
+          src/layouts/navigation-liquid-frame.ts,
+          tests/navigation-liquid-frame.test.mjs,
+        ],
+    }
+  - {
       name: typecheck,
       command: npm run typecheck,
       covers: [src/, tests/, tsconfig.json, playwright.config.ts],
@@ -207,6 +220,15 @@ checks:
         src/styles/global.css,
         src/components/project-command-prompt.ts,
         tests/e2e/project-command-prompt.spec.ts,
+      ]
+  - name: navigation-liquid-frame-browser
+    command: npm run test:e2e -- tests/e2e/navigation-liquid-frame.spec.ts
+    covers:
+      [
+        src/layouts/MainLayout.astro,
+        src/layouts/navigation-liquid-frame.ts,
+        src/styles/global.css,
+        tests/e2e/navigation-liquid-frame.spec.ts,
       ]
   - name: cv-downloads
     command: npm run test:e2e -- tests/e2e/cv-download.spec.ts

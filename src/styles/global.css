@@ -402,13 +402,19 @@ a {
   color: var(--accent-green);
 }
 
+.nav-liquid-frame {
+  display: none;
+}
+
 @media (min-width: 1024px) {
   .nav-toggle {
     display: none;
   }
 
   .nav-links {
-    position: static;
+    position: relative;
+    inset: auto;
+    isolation: isolate;
     max-width: calc(100% - 11rem);
     display: flex;
     align-items: center;
@@ -429,6 +435,7 @@ a {
   }
 
   .nav-link {
+    position: relative;
     width: auto;
     min-height: 44px;
     justify-content: center;
@@ -450,12 +457,39 @@ a {
     box-shadow: 0 0 10px rgba(34, 211, 238, 0.1);
   }
 
-  .nav-link.is-active,
   .nav-link[aria-current='true'] {
-    border-color: var(--accent-green);
-    background: var(--surface-780);
-    color: var(--accent-green);
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-200);
     font-weight: 600;
+    transition: none;
+  }
+
+  .nav-link[aria-current='true'] .nav-link-label {
+    color: var(--accent-green);
+  }
+
+  /* At rest the link owns its frame, even without JavaScript or geometry. */
+  .nav-links:not([data-nav-liquid-moving])
+    .nav-link[aria-current='true']::before,
+  .nav-liquid-frame {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    border: 1px solid var(--accent-green);
+    border-radius: var(--radius-sm);
+    background: var(--surface-780);
+  }
+
+  .nav-links:not([data-nav-liquid-moving])
+    .nav-link[aria-current='true']::before {
+    content: '';
+    inset: -1px;
+  }
+
+  .nav-liquid-frame {
+    display: block;
   }
 }
 

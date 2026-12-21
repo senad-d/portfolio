@@ -164,11 +164,18 @@ const navLinks = [
                     index === 0 && 'is-active',
                   ]}
                 >
-                  {link.label}
+                  <span class="nav-link-label">{link.label}</span>
                 </a>
               </li>
             ))
           }
+          <li
+            class="nav-liquid-frame"
+            data-nav-liquid-frame
+            aria-hidden="true"
+            hidden
+          >
+          </li>
         </ul>
       </nav>
     </header>
@@ -181,6 +188,11 @@ const navLinks = [
     </main>
 
     <script>
+      import {
+        createNavigationLiquidFrame,
+        trackNavigationScroll,
+      } from './navigation-liquid-frame';
+
       (() => {
         const header = document.querySelector('[data-site-header]');
         const navToggle = document.querySelector('[data-nav-toggle]');
@@ -838,17 +850,35 @@ const navLinks = [
           return;
         }
 
-        const sectionIds = new Set(sections.map((section) => section.id));
+        const sectionsById = new Map(
+          sections.map((section) => [section.id, section]),
+        );
         let activeSectionId = '';
+        let activeLink: HTMLAnchorElement | undefined;
+        const frame = navList?.querySelector('[data-nav-liquid-frame]');
+        const reducedNavMotion = window.matchMedia(
+          '(prefers-reduced-motion: reduce)',
+        );
+        const liquidFrame =
+          navList instanceof HTMLElement && frame instanceof HTMLElement
+            ? createNavigationLiquidFrame(
+                navList,
+                frame,
+                desktopMediaQuery,
+                reducedNavMotion,
+              )
+            : null;
 
         const getHeaderOffset = () =>
           headerElement ? headerElement.getBoundingClientRect().height : 64;
 
-        const setActiveLink = (sectionId: string) => {
+        const setActiveLink = (sectionId: string, explicit = false) => {
           if (!sectionId || sectionId === activeSectionId) {
             return;
           }
 
+          const from =
+            explicit && activeLink ? liquidFrame?.getOrigin(activeLink) : null;
           activeSectionId = sectionId;
 
           navLinks.forEach((link) => {
@@ -858,26 +888,21 @@ const navLinks = [
             link.classList.toggle('is-active', isActive);
 
             if (isActive) {
+              activeLink = link;
               link.setAttribute('aria-current', 'true');
             } else {
               link.removeAttribute('aria-current');
             }
           });
+
+          if (from && activeLink) {
+            liquidFrame?.move(from, activeLink);
+          } else {
+            liquidFrame?.clear();
+          }
         };
 
-        const hashSectionId = () => window.location.hash.replace('#', '');
-
-        navLinks.forEach((link) => {
-          link.addEventListener('click', () => {
-            const targetId = (link.getAttribute('href') ?? '').replace('#', '');
-
-            if (!sectionIds.has(targetId)) {
-              return;
-            }
-
-            setActiveLink(targetId);
-          });
-        });
+        const hashSectionId = () => window.location.hash.slice(1);
 
         const syncHeaderScrolledState = () => {
           if (!headerElement) {
@@ -934,18 +959,74 @@ const navLinks = [
         const syncActiveFromHash = () => {
           const sectionId = hashSectionId();
 
-          if (sectionIds.has(sectionId)) {
+          if (sectionsById.has(sectionId)) {
             setActiveLink(sectionId);
-            window.requestAnimationFrame(syncActiveFromScroll);
+            window.requestAnimationFrame(navigationScroll.reconcileWhenIdle);
             return;
           }
 
           syncActiveFromScroll();
         };
 
+        const hasNativeScrollEnd = 'onscrollend' in document;
+        const navigationScroll = trackNavigationScroll(
+          window,
+          syncActiveFromScroll,
+          hasNativeScrollEnd,
+        );
+
+        const isAtAnchorPosition = (section: HTMLElement) => {
+          const root = document.scrollingElement ?? document.documentElement;
+          const padding =
+            Number.parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+          const anchorTop =
+            root.scrollTop + section.getBoundingClientRect().top - padding;
+          const scrollEnd = root.scrollHeight - root.clientHeight;
+          const targetTop = Math.max(0, Math.min(anchorTop, scrollEnd));
+          return Math.abs(root.scrollTop - targetTop) < 1;
+        };
+        const interruptNavigationScroll = () => {
+          liquidFrame?.clear();
+          navigationScroll.finish();
+        };
+
+        navLinks.forEach((link) => {
+          link.addEventListener('click', (event) => {
+            if (
+              event.defaultPrevented ||
+              event.button !== 0 ||
+              event.altKey ||
+              event.ctrlKey ||
+              event.metaKey ||
+              event.shiftKey
+            ) {
+              return;
+            }
+
+            const target = sectionsById.get(link.hash.slice(1));
+            if (!target) return;
+
+            const alreadyAtTarget =
+              hasNativeScrollEnd && isAtAnchorPosition(target);
+            navigationScroll.begin(target.id, hashSectionId(), alreadyAtTarget);
+            setActiveLink(target.id, desktopMediaQuery.matches);
+          });
+        });
+
+        // Other page anchors retain their own native behavior, including when
+        // one follows the same hash as an in-progress header selection.
+        document.addEventListener('click', (event) => {
+          if (!(event.target instanceof Element)) return;
+          const anchor = event.target.closest('a[href^="#"]');
+          if (anchor && !anchor.hasAttribute('data-nav-link')) {
+            interruptNavigationScroll();
+          }
+        });
+
         let isScrollSyncScheduled = false;
 
         const syncOnScroll = () => {
+          navigationScroll.onScroll();
           if (isScrollSyncScheduled) {
             return;
           }
@@ -954,7 +1035,7 @@ const navLinks = [
 
           window.requestAnimationFrame(() => {
             syncHeaderScrolledState();
-            syncActiveFromScroll();
+            navigationScroll.reconcileWhenIdle();
             isScrollSyncScheduled = false;
           });
         };
@@ -962,20 +1043,54 @@ const navLinks = [
         syncHeaderScrolledState();
         syncActiveFromHash();
 
-        window.addEventListener('hashchange', () => {
+        window.addEventListener('hashchange', (event) => {
           if (!desktopMediaQuery.matches) {
             closeMobileMenu();
           }
 
+          // A rapid second jump can supersede an already-queued hash event.
+          if (new URL(event.newURL).hash !== window.location.hash) return;
+          if (navigationScroll.consumeHash(hashSectionId())) return;
+          navigationScroll.clear();
+          liquidFrame?.clear();
           syncActiveFromHash();
         });
 
-        window.addEventListener('resize', () => {
-          window.requestAnimationFrame(syncActiveFromScroll);
-        });
+        const realignNavigation = () => {
+          liquidFrame?.clear();
+          if (!navigationScroll.pending) {
+            window.requestAnimationFrame(navigationScroll.reconcileWhenIdle);
+          }
+        };
 
-        window.addEventListener('scroll', syncOnScroll, {
+        window.addEventListener('resize', realignNavigation);
+        desktopMediaQuery.addEventListener('change', realignNavigation);
+        reducedNavMotion.addEventListener('change', realignNavigation);
+        document.fonts?.addEventListener('loadingdone', realignNavigation);
+
+        window.addEventListener('scroll', syncOnScroll, { passive: true });
+        document.addEventListener('scrollend', navigationScroll.onScrollEnd);
+        window.addEventListener('wheel', interruptNavigationScroll, {
           passive: true,
+        });
+        window.addEventListener('touchmove', interruptNavigationScroll, {
+          passive: true,
+        });
+        const scrollKeys = new Set([
+          'ArrowUp',
+          'ArrowDown',
+          'PageUp',
+          'PageDown',
+          'Home',
+          'End',
+          ' ',
+        ]);
+        window.addEventListener('keydown', (event) => {
+          if (event.defaultPrevented || !scrollKeys.has(event.key)) return;
+          if (event.key === ' ' && event.target instanceof HTMLButtonElement) {
+            return;
+          }
+          interruptNavigationScroll();
         });
       })();
     </script>
