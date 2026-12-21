@@ -23,14 +23,15 @@ areas:
   - id: website
     paths: [src/pages/index.astro, src/layouts/, src/components/SectionTitle.astro, src/styles/, public/]
     agent: frontend
-    terms: [section, hero, terminal, navigation, project, filter, contact, starfield]
+    terms: [section, hero, terminal, navigation, project, filter, contact, starfield, admin, cms, font, jetbrains-mono]
   - id: portfolio-content
-    paths: [src/content.config.ts, src/content/, src/data/, _templates/, scripts/new-project.sh]
+    paths: [src/content/, src/data/, _templates/, scripts/new-project.sh]
     agent: writer
     terms: [profile, project, lane, experience, skills, certifications, impact]
   - id: generated-routes
     paths:
       - src/lib/
+      - src/content.config.ts
       - src/pages/agent-index.json.ts
       - src/pages/llms.txt.ts
       - src/pages/llms-full.txt.ts
@@ -39,11 +40,11 @@ areas:
       - src/assets/
       - src/components/AgentTools.astro
     agent: frontend
-    terms: [agent, agent-index, llms, project, profile, cv, variant, pdf]
+    terms: [agent, agent-index, llms, project, profile, cv, variant, pdf, project-links, schema, jetbrains-mono]
   - id: browser-tests
     paths: [tests/e2e/, playwright.config.ts]
     agent: frontend
-    terms: [smoke, terminal, refinements, header-dot, star-black-hole, cv-download]
+    terms: [smoke, terminal, refinements, header-dot, star-black-hole, cv-download, admin-cms, jetbrains-mono, project-links]
   - id: delivery
     paths:
       - .github/workflows/
@@ -54,6 +55,9 @@ areas:
       - tests/portfolio-naming.test.mjs
       - package.json
       - package-lock.json
+      - .node-version
+      - Dockerfile
+      - .dockerignore
       - postcss.config.cjs
       - .prettierrc.mjs
       - tsconfig.json
@@ -61,7 +65,7 @@ areas:
       - scripts/qa.sh
       - scripts/lighthouse.sh
     agent: devops
-    terms: [pages, deploy, ci, dev, qa, lighthouse, dependabot, pre-commit, portfolio, naming, lint]
+    terms: [pages, deploy, ci, dev, qa, lighthouse, dependabot, pre-commit, portfolio, naming, lint, node-version, docker]
   - id: documentation
     paths:
       - docs/
