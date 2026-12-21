@@ -4,21 +4,22 @@ purpose: 'A single-page portfolio for prospective clients and employers, with ma
 stack:
   - Node.js ^22.23.4 || ^24.16.0 || >=26.3.0
   - npm >=10
-  - Astro 7.4.7
+  - Astro 7.5.2
   - TypeScript 5.9.3
   - Tailwind CSS 4.3.5
-  - Tailwind CSS 4.3.3
   - pdfmake 0.3.11
   - Playwright 1.60.0
   - ESLint 10.17.0
 commands:
   install: npm ci
-  start: npm run dev -- --port 0
+  start: npm run dev -- --port 4322
+  test: node --test tests/*.test.mjs && npm run test:e2e
   test_one: npm run test:e2e -- tests/e2e/cv-download.spec.ts
   lint: npm run lint
   build: npm run build
-# No fixed port: the start command requests a free port and Astro prints the address.
-ports: {}
+# The start command requests this port; use the address Astro prints.
+ports:
+  dev: 4322
 areas:
   - id: website
     paths:
@@ -115,7 +116,9 @@ areas:
       - .node-version
       - Dockerfile
       - .dockerignore
+      - .gitignore
       - postcss.config.cjs
+      - .prettierignore
       - .prettierrc.mjs
       - tsconfig.json
       - scripts/dev.sh
@@ -204,6 +207,9 @@ checks:
       command: npm run build,
       covers: [src/, public/, astro.config.mjs],
     }
+  - name: browser-regressions
+    command: npm run test:e2e
+    covers: [src/, public/, tests/e2e/, astro.config.mjs, playwright.config.ts]
   - name: admin-cms
     command: npm run test:e2e -- tests/e2e/admin-cms.spec.ts
     covers:
