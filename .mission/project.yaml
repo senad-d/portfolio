@@ -27,6 +27,7 @@ areas:
         src/pages/index.astro,
         src/layouts/,
         src/components/SectionTitle.astro,
+        src/components/liquid-frame.ts,
         src/components/project-command-prompt.ts,
         tests/project-command-prompt.test.mjs,
         tests/navigation-liquid-frame.test.mjs,
@@ -102,6 +103,8 @@ areas:
         signal-relay,
         navigation,
         liquid-frame,
+        project,
+        filter,
       ]
   - id: delivery
     paths:
@@ -194,6 +197,7 @@ checks:
       covers:
         [
           src/layouts/navigation-liquid-frame.ts,
+          src/components/liquid-frame.ts,
           tests/navigation-liquid-frame.test.mjs,
         ],
     }
@@ -227,12 +231,22 @@ checks:
         src/components/project-command-prompt.ts,
         tests/e2e/project-command-prompt.spec.ts,
       ]
+  - name: project-filter-liquid-frame-browser
+    command: npm run test:e2e -- tests/e2e/project-filter-liquid-frame.spec.ts
+    covers:
+      [
+        src/pages/index.astro,
+        src/components/liquid-frame.ts,
+        src/styles/global.css,
+        tests/e2e/project-filter-liquid-frame.spec.ts,
+      ]
   - name: navigation-liquid-frame-browser
     command: npm run test:e2e -- tests/e2e/navigation-liquid-frame.spec.ts
     covers:
       [
         src/layouts/MainLayout.astro,
         src/layouts/navigation-liquid-frame.ts,
+        src/components/liquid-frame.ts,
         src/styles/global.css,
         tests/e2e/navigation-liquid-frame.spec.ts,
       ]

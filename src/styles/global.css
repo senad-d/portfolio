@@ -1059,6 +1059,8 @@ a {
 
 /* Segmented lane tabs container */
 .project-lane-tabs {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -1085,8 +1087,7 @@ a {
   user-select: none;
   transition:
     background-color var(--motion-duration-fast) var(--motion-ease-standard),
-    color var(--motion-duration-fast) var(--motion-ease-standard),
-    box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+    color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 /* The radio itself fills the tab as an invisible top layer, so the
@@ -1105,16 +1106,48 @@ a {
   outline-offset: 2px;
 }
 
-.lane-tab:hover {
+.lane-tab:hover:not(:has(.lane-tab-input:checked)) {
   color: var(--text-100);
   background: rgba(37, 50, 74, 0.45);
 }
 
-.lane-tab:has(input:checked) {
-  background: var(--surface-780);
+.lane-tab:has(.lane-tab-input:checked) {
+  transition: none;
+}
+
+.lane-tab-input:checked + span {
   color: var(--accent-green);
   font-weight: 600;
+}
+
+/* The checked label draws its own frame unless the shared frame is moving. */
+.lane-tab:has(.lane-tab-input:checked)::before,
+.project-lane-frame {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--radius-sm);
+  background: var(--surface-780);
   box-shadow: inset 0 0 0 1px var(--accent-green);
+}
+
+.lane-tab:has(.lane-tab-input:checked)::before {
+  content: '';
+  inset: 0;
+}
+
+.project-lane-frame {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .project-lane-tabs[data-liquid-moving] .lane-tab::before {
+    content: none;
+  }
+
+  .project-lane-frame:not([hidden]) {
+    display: block;
+  }
 }
 
 /* Stack wrapper: anchor for the dropdown menu */
