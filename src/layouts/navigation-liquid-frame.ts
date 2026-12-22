@@ -1,110 +1,15 @@
-type NavigationBounds = Pick<
-  DOMRectReadOnly,
-  'left' | 'right' | 'top' | 'width' | 'height'
->;
+import { createLiquidFrame } from '../components/liquid-frame.ts';
 
-// Only the absolutely positioned frame is animated. Scaling would distort
-// its border and corners, and transforming the anchors would move their text.
 export function createNavigationLiquidFrame(
   list: HTMLElement,
   frame: HTMLElement,
   inlineNavigation: MediaQueryList,
   reducedMotion: MediaQueryList,
 ) {
-  let animation: Animation | null = null;
-
-  function clear() {
-    if (!animation) return;
-    animation.cancel();
-    animation = null;
-    frame.hidden = true;
-    delete list.dataset.navLiquidMoving;
-  }
-
-  function getOrigin(from: HTMLElement) {
-    if (
-      !inlineNavigation.matches ||
-      reducedMotion.matches ||
-      typeof frame.animate !== 'function'
-    ) {
-      return null;
-    }
-
-    const previous = from.getBoundingClientRect();
-    return {
-      bounds: animation ? frame.getBoundingClientRect() : previous,
-      previousLeft: previous.left,
-    };
-  }
-
-  function move(
-    origin: NonNullable<ReturnType<typeof getOrigin>>,
-    to: HTMLElement,
-  ) {
-    clear();
-    const from = origin.bounds;
-    const destination = to.getBoundingClientRect();
-    if (!hasNavigationBounds(from) || !hasNavigationBounds(destination)) return;
-
-    const track = list.getBoundingClientRect();
-    const start = {
-      left: `${from.left - track.left}px`,
-      right: `${track.right - from.right}px`,
-    };
-    const end = {
-      left: `${destination.left - track.left}px`,
-      right: `${track.right - destination.right}px`,
-    };
-    if (start.left === end.left && start.right === end.right) return;
-
-    const leadingEdge = navigationLeadingEdge(
-      from,
-      destination,
-      origin.previousLeft,
-    );
-    const trailingEdge = leadingEdge === 'left' ? 'right' : 'left';
-    const ease = 'cubic-bezier(.5,0,.3,1)';
-
-    frame.style.top = `${destination.top - track.top}px`;
-    frame.style.height = `${destination.height}px`;
-    const trip = frame.animate(
-      [
-        { ...start, easing: ease, offset: 0 },
-        {
-          [trailingEdge]: start[trailingEdge],
-          easing: ease,
-          offset: 120 / 400,
-        },
-        { [leadingEdge]: end[leadingEdge], offset: 280 / 400 },
-        { ...end, offset: 1 },
-      ],
-      { duration: 400, fill: 'both' },
-    );
-    animation = trip;
-    frame.hidden = false;
-    list.dataset.navLiquidMoving = '';
-    trip.onfinish = () => {
-      if (animation === trip) clear();
-    };
-  }
-
-  return { getOrigin, move, clear };
-}
-
-function navigationLeadingEdge(
-  from: NavigationBounds,
-  to: NavigationBounds,
-  previousLeft: number,
-) {
-  // Within the stretch use the previous choice for direction. Outside the
-  // stretch lead with the nearer edge so the edges cannot cross on reversal.
-  if (to.right <= from.left) return 'left';
-  if (to.left >= from.right) return 'right';
-  return to.left < previousLeft ? 'left' : 'right';
-}
-
-function hasNavigationBounds(bounds: NavigationBounds) {
-  return bounds.width > 0 && bounds.height > 0;
+  return createLiquidFrame(list, frame, reducedMotion, {
+    inline: inlineNavigation,
+    movingFlag: 'navLiquidMoving',
+  });
 }
 
 export function findNavigationFragmentTarget(

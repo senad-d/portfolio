@@ -208,7 +208,12 @@ const laneLabel = (lane: 'professional' | 'personal') =>
     <div class="project-filters mt-6" data-project-filters>
       <div class="project-filter-bar">
         <!-- Lane: always-visible segmented tabs -->
-        <div class="project-lane-tabs" role="group" aria-label="Filter by lane">
+        <div
+          class="project-lane-tabs"
+          role="group"
+          aria-label="Filter by lane"
+          data-project-lanes
+        >
           <label class="lane-tab" for="lane-filter-all">
             <input
               id="lane-filter-all"
@@ -243,6 +248,12 @@ const laneLabel = (lane: 'professional' | 'personal') =>
             />
             <span>Personal</span>
           </label>
+          <span
+            class="project-lane-frame"
+            data-project-lane-frame
+            aria-hidden="true"
+            hidden
+          ></span>
         </div>
 
         <!-- Stack: separate dropdown trigger -->
@@ -908,6 +919,7 @@ const laneLabel = (lane: 'professional' | 'personal') =>
   </footer>
 
   <script>
+    import { createLiquidFrame } from '../components/liquid-frame';
     import {
       connectHeroProjectLightTrail,
       createProjectSignalRelay,
@@ -933,6 +945,19 @@ const laneLabel = (lane: 'professional' | 'personal') =>
         (input): input is HTMLInputElement =>
           input instanceof HTMLInputElement && input.type === 'radio',
       );
+
+      const laneGroup = filterContainer?.querySelector<HTMLElement>(
+        '[data-project-lanes]',
+      );
+      const laneFrame = laneGroup?.querySelector<HTMLElement>(
+        '[data-project-lane-frame]',
+      );
+      const laneMotion =
+        laneGroup && laneFrame
+          ? createLiquidFrame(laneGroup, laneFrame, projectMotion, {
+              requireAlignedRow: true,
+            })
+          : null;
 
       const stackOptionInputs = Array.from(
         document.querySelectorAll('[data-stack-option]'),
@@ -1344,8 +1369,22 @@ const laneLabel = (lane: 'professional' | 'personal') =>
         });
       });
 
+      if (laneGroup && laneMotion) {
+        window.addEventListener('resize', laneMotion.clear);
+        window.visualViewport?.addEventListener('resize', laneMotion.clear);
+        document.fonts?.addEventListener('loadingdone', laneMotion.clear);
+        if (typeof ResizeObserver === 'function') {
+          const laneResize = new ResizeObserver(laneMotion.clear);
+          laneResize.observe(laneGroup, { box: 'border-box' });
+          for (const label of laneGroup.querySelectorAll('.lane-tab')) {
+            laneResize.observe(label, { box: 'border-box' });
+          }
+        }
+      }
+
       projectMotion.addEventListener('change', () => {
         if (projectMotion.matches) {
+          laneMotion?.clear();
           for (const panel of projectDetailPanels) {
             projectSignals.get(panel)?.clear();
             panelAnimations.get(panel)?.finish();
@@ -1354,6 +1393,7 @@ const laneLabel = (lane: 'professional' | 'personal') =>
       });
 
       window.addEventListener('pagehide', () => {
+        laneMotion?.clear();
         for (const panel of projectDetailPanels) {
           projectSignals.get(panel)?.clear();
         }
@@ -1361,13 +1401,39 @@ const laneLabel = (lane: 'professional' | 'personal') =>
 
       laneOptionInputs.forEach((input) => {
         input.addEventListener('change', () => {
-          if (!input.checked || input.value.length === 0) {
+          if (
+            !input.checked ||
+            !input.value ||
+            input.value === activeLaneFilter
+          ) {
             return;
           }
 
+          const previous = laneOptionInputs.find(
+            (option) => option.value === activeLaneFilter,
+          );
           activeLaneFilter = input.value;
           applyFilters();
+
+          if (!laneMotion) return;
+          const from = previous?.closest<HTMLElement>('.lane-tab');
+          const to = input.closest<HTMLElement>('.lane-tab');
+          const origin = from && laneMotion.getOrigin(from);
+          if (origin && to) {
+            laneMotion.move(origin, to);
+          } else {
+            laneMotion.clear();
+          }
         });
+      });
+
+      window.addEventListener('pageshow', () => {
+        const restored = laneOptionInputs.find((input) => input.checked);
+        if (restored && restored.value !== activeLaneFilter) {
+          laneMotion?.clear();
+          activeLaneFilter = restored.value;
+          applyFilters();
+        }
       });
 
       stackOptionInputs.forEach((input) => {

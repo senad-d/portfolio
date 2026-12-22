@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createLiquidFrame } from '../src/components/liquid-frame.ts';
 import {
   createNavigationLiquidFrame,
   findNavigationFragmentTarget,
   trackNavigationScroll,
 } from '../src/layouts/navigation-liquid-frame.ts';
 
-function navigationLink(left, right) {
-  const bounds = { left, right, width: right - left, top: 20, height: 44 };
+function navigationLink(left, right, top = 20) {
+  const bounds = { left, right, width: right - left, top, height: 44 };
   return { getBoundingClientRect: () => bounds };
 }
 
@@ -15,7 +16,11 @@ function navigationFrame() {
   const inline = { matches: true };
   const reduced = { matches: false };
   const dataset = {};
-  const list = { ...navigationLink(100, 550), dataset };
+  const list = {
+    ...navigationLink(100, 550),
+    dataset,
+    ownerDocument: { defaultView: null },
+  };
   const frame = Object.assign(navigationLink(100, 380), {
     hidden: true,
     style: {},
@@ -37,6 +42,7 @@ function navigationFrame() {
     inline,
     reduced,
     dataset,
+    list,
     liquid: createNavigationLiquidFrame(list, frame, inline, reduced),
   };
 }
@@ -137,6 +143,59 @@ test('keeps the static frame when the target has no usable bounds', () => {
   assert.equal(frame.trip, undefined);
   assert.equal(frame.hidden, true);
   assert.equal(Object.hasOwn(dataset, 'navLiquidMoving'), false);
+});
+
+test('aligns the moving project frame to the padding box of its bordered group', () => {
+  const { frame, list, reduced, dataset } = navigationFrame();
+  list.ownerDocument.defaultView = {
+    getComputedStyle: () => ({
+      borderLeftWidth: '1px',
+      borderRightWidth: '2px',
+      borderTopWidth: '1px',
+    }),
+  };
+  const liquid = createLiquidFrame(list, frame, reduced);
+  liquid.move(
+    liquid.getOrigin(navigationLink(104, 148, 24)),
+    navigationLink(151, 264, 24),
+  );
+
+  assert.equal(dataset.liquidMoving, '');
+  assert.equal(frame.style.top, '3px');
+  assert.equal(frame.trip.keyframes[0].left, '3px');
+  assert.equal(frame.trip.keyframes.at(-1).right, '284px');
+});
+
+test('keeps animating inline navigation links with different heights', () => {
+  const { frame, liquid, dataset } = navigationFrame();
+  const taller = {
+    getBoundingClientRect: () => ({
+      left: 194,
+      right: 285,
+      top: 16,
+      width: 91,
+      height: 52,
+    }),
+  };
+  liquid.move(liquid.getOrigin(navigationLink(100, 162)), taller);
+  assert.equal(frame.trip?.timing.duration, 400);
+  assert.equal(frame.style.height, '52px');
+  assert.equal(dataset.navLiquidMoving, '');
+});
+
+test('does not bridge project categories on separate rows', () => {
+  const { frame, list, reduced, dataset } = navigationFrame();
+  const liquid = createLiquidFrame(list, frame, reduced, {
+    requireAlignedRow: true,
+  });
+  liquid.move(
+    liquid.getOrigin(navigationLink(104, 148, 24)),
+    navigationLink(104, 217, 72),
+  );
+
+  assert.equal(frame.trip, undefined);
+  assert.equal(frame.hidden, true);
+  assert.equal(Object.hasOwn(dataset, 'liquidMoving'), false);
 });
 
 test('cancels the in-flight surface and restores the static frame when asked to realign', () => {

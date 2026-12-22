@@ -167,6 +167,26 @@ test('inline anchors navigate immediately while one liquid frame stretches in ei
   await expect(current).toHaveText('Home');
 });
 
+test('inline navigation still animates with different link heights', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The Liquid frame belongs to the inline header');
+  const nav = await openInlineNavigation(page);
+  const projects = nav.getByRole('link', { name: 'Projects', exact: true });
+  // Model a reader stylesheet that makes a link taller but keeps it inline.
+  await projects.evaluate((link) => {
+    link.style.minHeight = '52px';
+  });
+  await recordLiquidFrame(nav);
+  await projects.press('Enter');
+  await expect(page).toHaveURL(/#projects$/);
+  expect(
+    await liquidSample(nav),
+    'the inline link change should still animate',
+  ).not.toBeNull();
+});
+
 test('wheel scrolling uses the same liquid frame as link activation without changing the hash', async ({
   page,
   isMobile,
