@@ -266,16 +266,14 @@ const detailsGrid = (items: Detail[]): Content => ({
 const photoCell = (siteUrl: string): ContentStack => ({
   stack: [
     { image: 'photo', width: photoWidth, alignment: 'right' },
-    ...onlineColumn(siteUrl).map(
-      (item, index): Content => ({
-        text: [
-          { text: `${item.label}  `, style: 'detailLabel' },
-          detailValue(item),
-        ],
-        alignment: 'right',
-        margin: [0, index === 0 ? 8 : 2, 0, 0],
-      }),
-    ),
+    ...onlineColumn(siteUrl).map((item, index): Content => ({
+      text: [
+        { text: `${item.label}  `, style: 'detailLabel' },
+        detailValue(item),
+      ],
+      alignment: 'right',
+      margin: [0, index === 0 ? 8 : 2, 0, 0],
+    })),
   ],
 });
 
